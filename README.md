@@ -1,33 +1,72 @@
 # CSE 412 Project Showcase
 
-The Project Showcase is a web application for browsing and sharing student database projects. This repository's database setup uses the seven PostgreSQL tables from Phase 2.
+The Project Showcase is a web app for browsing and sharing student database projects from CSE 412. It uses Next.js, React, and Tailwind CSS for the website, and Prisma to connect to the PostgreSQL database we built in Phase 2.
 
-## Local database setup
+## Run the app locally
 
-1. Install Node.js 22.12 or newer in the Node 22 line, or use Node.js 24. Install PostgreSQL and start the server. pgAdmin 4 is optional for managing the database.
-2. If your Phase 2 database already has all seven tables, use that database and continue to step 3. To start from scratch, create an empty PostgreSQL database such as `cse412_project`.
-   - In pgAdmin 4, open the Query Tool for the new database and run `database/phase02_schema.sql`. Then run `database/demo_seed.sql` once to add sample rows.
-   - Alternatively, restore the ready-to-use dump into the empty database with `psql -X -v ON_ERROR_STOP=1 -h localhost -U postgres -d cse412_project -f database/demo_dump.sql`. The dump was generated with PostgreSQL 18. For older versions, use the two setup scripts.
-3. Copy `.env.example` to `.env` and update `DATABASE_URL` with your own PostgreSQL username, password, host, port, and database name. If the password contains URL-reserved characters such as `@`, percent-encode them in the URL. Keep `.env` local.
-4. From the repository root, run:
+Use Node.js 22.12 or later in the Node 22 line, or Node.js 24. Start PostgreSQL before setting up the app. You can use either pgAdmin 4 or the PostgreSQL command-line tools for database setup.
 
-   ```bash
-   npm ci
-   npm run db:generate
-   npm run db:check
-   ```
+### 1. Clone the repository
 
-The last command prints a count for each of the seven tables. A fresh setup with the included demo data reports 3 users, 3 projects, 3 tags, 1 comment, 4 project memberships, 5 project tags, and 2 upvotes. The demo rows use fictional accounts and placeholder PDF and YouTube URLs. Create test accounts through the application's auth flow when it is ready and use working links for the recorded demo.
+```bash
+git clone https://github.com/Parth-Thombre/CSE412-Project-PhaseIII.git
+cd CSE412-Project-PhaseIII
+```
 
-## Project CRUD demo
+### 2. Set up the database
 
-Signed-in students can submit projects, manage their submissions from **My projects**, and add comments or toggle upvotes on approved projects. New and edited projects enter Pending review. After configuring `.env` and initializing the schema, run `npm run db:test-crud` to exercise project Insert, Update, Query, and Delete operations inside a transaction that rolls back its temporary rows. Person 3's feature descriptions, screenshot captions, and CRUD video sequence are in [`docs/person-3-crud.md`](docs/person-3-crud.md).
+If you already have the seven Phase 2 tables, you can point the app at that database. For a fresh demo, create an empty database such as `cse412_project` and choose one setup method:
+
+- **pgAdmin 4:** Open the Query Tool for the new database. Run [the Phase 2 schema](database/phase02_schema.sql), then run [the demo seed script](database/demo_seed.sql) once.
+- **Command line with PostgreSQL 18:** Restore [the demo dump](database/demo_dump.sql), which includes both the schema and the sample rows. Replace the database name and username if needed.
+
+  ```bash
+  psql -X -v ON_ERROR_STOP=1 -h localhost -U postgres -d cse412_project -f database/demo_dump.sql
+  ```
+
+For an older PostgreSQL version, run the schema and seed scripts instead of restoring the PostgreSQL 18 dump.
+
+### 3. Configure the environment
+
+If you are setting up a fresh clone, copy [`.env.example`](.env.example) to `.env`. Fill in both values:
+
+- `DATABASE_URL` points to your PostgreSQL database. Use your local username, password, host, port, and database name. Percent-encode any special characters in the password, such as `@`.
+- `SESSION_SECRET` signs login sessions and must be at least 32 characters long. Run `openssl rand -hex 32` and paste its output as the value.
+
+Keep `.env` local. It is ignored by Git.
+
+### 4. Install dependencies, seed demo accounts, and start the app
+
+```bash
+npm ci
+npm run db:generate
+npm run db:check
+npm run db:seed-accounts
+npm run dev
+```
+
+`db:check` prints a row count for each of the seven tables. `db:seed-accounts` creates or resets the local **Test Student** and **Test Admin** accounts and prints their sign-in details. Use these accounts with local demo data.
+
+Open the [gallery](http://localhost:3000/) in your browser. To manage submissions, sign in as **Test Admin** and open the [admin dashboard](http://localhost:3000/admin). If Next.js prints a different port, use the address printed in the terminal.
+
+To run a production build locally, use `npm run build` followed by `npm start` with the same database and environment setup.
+
+## Try the project workflow
+
+1. **Query:** Open the public gallery and search for an approved project. You can also filter by technology or semester.
+2. **Insert:** Sign in as **Test Student**, open **My projects**, and select **Submit a project**. The new project appears in your list as Pending.
+3. **Update:** Select **Edit** from **My projects**, change a field, and save. The edited project returns to Pending review. An admin can approve, reject, or feature projects from the dashboard. Approved projects appear in the public gallery and signed-in users can comment or upvote.
+4. **Delete:** In **My projects**, delete a test submission you own, confirm the prompt, and check that it disappears from the list.
+
+The sample projects use placeholder PDF and YouTube URLs. Add working links to any project you plan to open during the demo.
+
+Run `npm run db:test-crud` to verify the four operations directly through Prisma. The check rolls back its temporary rows. See the [CRUD feature notes and demo sequence](docs/person-3-crud.md) for more detail.
 
 ## Database design summary
 
 We kept the Phase 2 schema. The main tables are `users`, `projects`, `tags`, and `comments`. Each uses an auto-generated integer primary key. Foreign keys connect each comment to its author and project. The `project_members`, `project_tags`, and `upvotes` tables use composite primary keys to prevent duplicate relationships.
 
-PostgreSQL checks required fields, unique emails and tag names, project statuses, and which projects may be featured. A partial unique index allows at most one primary submitter for each project. The submission flow should create the project and its submitter membership together in a transaction. The application handles administrator permissions, password hashing, and which projects appear in the public gallery.
+PostgreSQL checks required fields, unique emails and tag names, project statuses, and which projects may be featured. A partial unique index allows at most one primary submitter for each project. The app creates a project and its submitter membership in the same transaction. It also hashes passwords, checks administrator permissions, and shows only approved projects in the public gallery.
 
 ## Using Prisma in the application
 
