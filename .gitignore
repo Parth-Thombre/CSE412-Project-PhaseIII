@@ -10,3 +10,4 @@ npm-debug.log*
 .env*
 !.env.example
 /generated/prisma/
+next-env.d.ts
