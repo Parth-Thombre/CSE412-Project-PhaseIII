@@ -19,6 +19,10 @@ The Project Showcase is a web application for browsing and sharing student datab
 
 The last command prints a count for each of the seven tables. A fresh setup with the included demo data reports 3 users, 3 projects, 3 tags, 1 comment, 4 project memberships, 5 project tags, and 2 upvotes. The demo rows use fictional accounts and placeholder PDF and YouTube URLs. Create test accounts through the application's auth flow when it is ready and use working links for the recorded demo.
 
+## Project CRUD demo
+
+Signed-in students can submit projects, manage their submissions from **My projects**, and add comments or toggle upvotes on approved projects. New and edited projects enter Pending review. After configuring `.env` and initializing the schema, run `npm run db:test-crud` to exercise project Insert, Update, Query, and Delete operations inside a transaction that rolls back its temporary rows. Person 3's feature descriptions, screenshot captions, and CRUD video sequence are in [`docs/person-3-crud.md`](docs/person-3-crud.md).
+
 ## Database design summary
 
 We kept the Phase 2 schema. The main tables are `users`, `projects`, `tags`, and `comments`. Each uses an auto-generated integer primary key. Foreign keys connect each comment to its author and project. The `project_members`, `project_tags`, and `upvotes` tables use composite primary keys to prevent duplicate relationships.
