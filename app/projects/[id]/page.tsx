@@ -2,6 +2,9 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import TagList from "@/components/TagList";
 import { getProjectById } from "@/lib/projects";
+import { getCurrentUser } from "@/lib/auth";
+import { prisma } from "@/lib/prisma";
+import { CommentForm, UpvoteButton } from "@/components/ProjectEngagement";
 
 type Props = { params: Promise<{ id: string }> };
 
@@ -18,12 +21,14 @@ function formatDate(date: Date) {
 export default async function ProjectPage({ params }: Props) {
   const { id } = await params;
   const project = await getProjectById(Number(id));
+  const user = await getCurrentUser();
 
   if (!project) {
     notFound();
   }
 
   const embedUrl = toEmbedUrl(project.youtubeUrl);
+  const upvoted = user ? Boolean(await prisma.upvote.findUnique({ where: { userId_projectId: { userId: user.id, projectId: project.id } }, select: { userId: true } })) : false;
 
   return (
     <div className="space-y-6">
@@ -49,10 +54,7 @@ export default async function ProjectPage({ params }: Props) {
           </div>
         </div>
 
-        <button className="flex flex-col items-center rounded-lg border border-gray-300 bg-white px-5 py-2 hover:border-maroon hover:text-maroon">
-          <span className="text-lg">▲</span>
-          <span className="text-sm font-semibold">{project.upvoteCount}</span>
-        </button>
+        <UpvoteButton projectId={project.id} count={project.upvoteCount} upvoted={upvoted} signedIn={Boolean(user)} />
       </section>
 
       <div className="grid grid-cols-3 gap-6">
@@ -82,19 +84,7 @@ export default async function ProjectPage({ params }: Props) {
               Comments ({project.comments.length})
             </h2>
 
-            <form className="mb-5">
-              <textarea
-                placeholder="Log in to leave a comment..."
-                rows={3}
-                className="w-full rounded-md border border-gray-300 p-3 text-sm"
-              />
-              <button
-                type="button"
-                className="mt-2 rounded-md bg-maroon px-4 py-2 text-sm font-semibold text-white hover:bg-maroon-dark"
-              >
-                Post comment
-              </button>
-            </form>
+            <CommentForm projectId={project.id} signedIn={Boolean(user)} />
 
             {project.comments.length === 0 ? (
               <p className="text-sm text-gray-500">No comments yet.</p>

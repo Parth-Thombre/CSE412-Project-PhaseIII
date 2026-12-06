@@ -23,6 +23,7 @@ export default async function AuthNav() {
 
   return (
     <nav className="flex items-center gap-4">
+      <Link href="/my-projects" className="hover:text-gold">My projects</Link>
       {user.role === "Admin" && (
         <Link href="/admin" className="hover:text-gold">
           Admin

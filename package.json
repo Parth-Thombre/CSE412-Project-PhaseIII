@@ -13,6 +13,7 @@
     "db:generate": "prisma generate",
     "db:validate": "prisma validate",
     "db:check": "tsx scripts/check-database.ts",
+    "db:test-crud": "tsx scripts/test-project-crud.ts",
     "db:seed-accounts": "tsx scripts/seed-accounts.ts",
     "typecheck": "tsc --noEmit"
   },
